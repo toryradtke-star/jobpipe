@@ -77,7 +77,10 @@ export function titleReasons(title: string, rules: Rules = DEFAULT_RULES): strin
   return reasons;
 }
 
-export function screenPosting(p: Posting, rules: Rules = DEFAULT_RULES): Screen {
+export function screenPosting(
+  p: Pick<Posting, 'id' | 'title' | 'description' | 'location' | 'salaryMax'>,
+  rules: Rules = DEFAULT_RULES,
+): Screen {
   const title = p.title;
   const where = `${p.location ?? ''}`;
   const text = `${p.title}\n${where}\n${p.description}`;

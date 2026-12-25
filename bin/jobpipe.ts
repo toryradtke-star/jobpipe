@@ -6,6 +6,7 @@
  * Each command does one thing:
  *   init     create starter profile files
  *   verify   check every board in the registry still answers
+ *   preview  try the screen on sample jobs without saving them
  *   poll     fetch every board and store what is new
  *   screen   apply the deterministic rule-outs to everything unscreened
  *   judge    send survivors to Claude, newest first
@@ -26,6 +27,7 @@ import { fileURLToPath } from 'node:url';
 import { Store, APPLICATION_COLUMNS } from '../src/db.ts';
 import { detectEol, parseCsvRecords, toCsv } from '../src/csv.ts';
 import { fetchAll, probe } from '../src/sources/index.ts';
+import { preview } from '../src/preview.ts';
 import { DEFAULT_RULES, screenPosting, type Rules } from '../src/screen.ts';
 import { fingerprint, preferred, SOURCE_RANK } from '../src/dedupe.ts';
 import { judgePosting, type Profile } from '../src/judge.ts';
@@ -138,6 +140,14 @@ async function cmdPoll(): Promise<void> {
   for (const e of errors.slice(0, 30)) console.log(`  failed: ${e}`);
   if (errors.length > 30) console.log(`  …and ${errors.length - 30} more (polls table has them all)`);
   store.close();
+}
+
+async function cmdPreview(): Promise<void> {
+  const { total, passed, counts } = await preview(rules());
+  console.log(`US sample: ${passed} of ${total} passed before deduplication. Nothing saved or sent to the judge.`);
+  for (const [reason, n] of [...counts].sort((a, b) => b[1].total - a[1].total)) {
+    console.log(`  ${reason}: ${n.total} ruled out (${n.alone} by this rule alone)`);
+  }
 }
 
 function cmdScreen(): void {
@@ -631,7 +641,7 @@ master-frontend.md, master-marketing.md and a build.py (markdown → one-page PD
 }
 
 const COMMANDS: Record<string, () => void | Promise<void>> = {
-  init: cmdInit, verify: cmdVerify, poll: cmdPoll, screen: cmdScreen,
+  init: cmdInit, verify: cmdVerify, poll: cmdPoll, preview: cmdPreview, screen: cmdScreen,
   judge: cmdJudge, report: cmdReport, stats: cmdStats,
   queue: cmdQueue, tailor: cmdTailor, build: cmdBuild, autoapply: cmdAutoapply, ready: cmdReady, applied: cmdApplied, 'import-csv': cmdImportCsv, 'export-csv': cmdExportCsv,
 };
@@ -643,6 +653,7 @@ if (!command || !COMMANDS[command]) {
   jobpipe init                                     create starter profile files
   jobpipe poll    [--bulk] [--scrape] [--ats workday] [--tag saas] [--concurrency 4]
                                                    fetch every board, store what is new
+  jobpipe preview                                  try the rules on free sample jobs
   jobpipe screen  [--all]                          apply the deterministic rule-outs
   jobpipe judge   [--limit 20] [--model NAME] [--id P]  send survivors to Claude
   jobpipe report  [--out PATH]                     write the triage markdown
