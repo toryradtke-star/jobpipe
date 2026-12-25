@@ -30,3 +30,14 @@ test('preview stops if another page brings no new postings', async () => {
     sample: { size: 2 }, jobs: [job], next_cursor: 'same',
   })), /pagination stalled/);
 });
+
+test('preview compares weekly ceilings to the annual floor, even without a minimum', async () => {
+  const weekly = (id: number, max: number) => ({
+    ...job, id, salary: { currency: 'USD', period: 'WEEK', min: 0, max },
+  });
+  const result = await preview({ ...DEFAULT_RULES, payFloor: 104_000 }, async () => ({
+    sample: { size: 2 }, jobs: [weekly(1, 2_000), weekly(2, 1_999)], next_cursor: null,
+  }));
+  assert.equal(result.passed, 1);
+  assert.deepEqual(result.counts.get('below-floor'), { total: 1, alone: 1 });
+});

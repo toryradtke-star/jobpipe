@@ -24,7 +24,11 @@ export async function preview(rules: Rules, load = getJson) {
       seen.add(job.id);
       const description = job.description_text ?? '';
       const pay = job.salary;
-      const salaryMax = pay?.currency === 'USD' && pay.period === 'YEAR' ? pay.max : null;
+      let salaryMax = null;
+      if (pay?.currency === 'USD' && pay.max != null && pay.max > 0) {
+        if (pay.period === 'YEAR') salaryMax = pay.max;
+        if (pay.period === 'WEEK') salaryMax = pay.max * 52;
+      }
       const location = [job.remote && 'Remote', 'United States', ...job.locations.map(l => l.label)].filter(Boolean).join(', ');
       const result = screenPosting({
         id: String(job.id), title: job.title, description, location,

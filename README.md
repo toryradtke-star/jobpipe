@@ -99,8 +99,9 @@ Try `jobpipe preview` before your first poll or after editing `payFloor`.
 It runs your screen locally on a shared sample of 500 US jobs from
 The [Jobs API](https://thejobsapi.com/), refreshed daily at midnight UTC.
 No account or key is needed. Compare how many jobs fail each rule with how
-many fail that rule alone. The counts come before deduplication. The preview
-leaves SQLite untouched and never calls Claude or queues applications.
+many fail that rule alone. For the annual pay floor, the preview compares
+weekly USD ceilings at 52 weeks per year. The counts come before deduplication.
+The preview leaves SQLite untouched and never calls Claude or queues applications.
 
 ```bash
 jobpipe poll [--scrape] [--bulk]
